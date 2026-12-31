@@ -1,0 +1,17 @@
+name: Build module zip
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MagiskModuleZipBackup
+          path: |
+            .
+            !README.md
