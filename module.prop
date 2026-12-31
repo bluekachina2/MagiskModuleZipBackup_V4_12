@@ -1,0 +1,6 @@
+id=magisk_module_backup_tool
+name=Magisk Module Backup Tool (Web UI)
+version=4.12.0
+versionCode=412
+author=Eternal Blue (original) / English + Web UI rework
+description=Press Action to open a black web UI: pick modules and a save folder, and get flashable ZIP backups.

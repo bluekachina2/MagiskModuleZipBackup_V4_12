@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<title>Module Backup</title>
+<style>
+:root{
+  --bg:#000; --surface:#0a0a0a; --line:#1e1e1e; --line2:#2c2c2c;
+  --text:#f2f2f2; --muted:#8c8c8c; --faint:#5a5a5a;
+  --accent:#3ddc97; --accent-ink:#00130b; --accent-dim:rgba(61,220,151,.09);
+  --amber:#f5b942; --red:#ff5c6c; --blue:#6cb6ff;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{color-scheme:dark;background:#000}
+body{margin:0;background:#000;color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:0 0 calc(104px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+
+/* header */
+header{padding:calc(18px + env(safe-area-inset-top)) 0 14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.ghost{border:1px solid var(--line2);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--muted)}
+.ghost:active{background:#111}
+
+/* destination */
+.dest{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:6px 0 14px;text-align:left;width:100%}
+.dest:active{background:#0d0d0d}
+.dest .ico{flex:none;color:var(--accent)}
+.dest .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.dest .path{font:13px/1.35 var(--mono);color:var(--text);overflow-wrap:anywhere}
+.dest .chg{margin-left:auto;flex:none;color:var(--accent);font-size:13px;font-weight:600}
+
+.banner{border:1px solid #4a1d22;background:#120406;color:#ffb3bb;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:13px}
+
+/* toolbar */
+.tools{position:sticky;top:0;z-index:5;background:#000;padding:8px 0 10px;border-bottom:1px solid var(--line)}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:12px;padding:0 12px;height:42px}
+.search:focus-within{border-color:var(--accent)}
+.search input{flex:1;min-width:0;background:none;border:0;color:var(--text);font:inherit;outline:none;height:100%}
+.search input::placeholder{color:var(--faint)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line2);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--muted);white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--text);border-color:var(--text);color:#000;font-weight:600}
+.bulk{display:flex;gap:16px;align-items:center;padding:12px 0 4px;font-size:13px;color:var(--muted)}
+.bulk button{color:var(--accent);font-weight:600;padding:2px 0}
+.bulk .count{margin-left:auto}
+
+/* rows */
+ul{list-style:none;margin:0;padding:0}
+.row{display:flex;gap:14px;align-items:flex-start;padding:14px 12px;margin:0 -12px;border-bottom:1px solid var(--line);border-radius:12px;cursor:pointer;position:relative}
+.row:active{background:#080808}
+.row.sel{background:var(--accent-dim)}
+.row[hidden]{display:none}
+.cb{flex:none;width:22px;height:22px;margin-top:1px;border:2px solid #3a3a3a;border-radius:7px;display:grid;place-items:center;transition:.12s}
+.row.sel .cb{background:var(--accent);border-color:var(--accent)}
+.cb svg{width:14px;height:14px;stroke:var(--accent-ink);stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.row.sel .cb svg{opacity:1}
+.body{min-width:0;flex:1}
+.name{font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.ver{color:var(--muted);font-weight:400;font-size:13px;margin-left:6px;white-space:nowrap}
+.meta{color:var(--muted);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}
+.meta .id{font-family:var(--mono);font-size:12px;color:var(--faint)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;border:1px solid var(--line2);border-radius:999px;padding:2px 9px;color:var(--muted)}
+.tag i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.tag.universal{color:var(--accent);border-color:#17402f}
+.tag.caution{color:var(--amber);border-color:#4a3a12}
+.tag.device_specific{color:var(--red);border-color:#4a1d22}
+.tag.off{color:var(--faint)}
+.size{color:var(--faint);font-size:12px;margin-left:2px}
+.state{margin-top:8px;font-size:12.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.state:empty{display:none}
+.state.ok{color:var(--accent)}.state.err{color:var(--red)}.state.busy{color:var(--blue)}.state.done{color:var(--muted)}
+.state a{color:var(--accent);text-decoration:none;font-weight:600;border:1px solid #17402f;border-radius:999px;padding:1px 10px}
+.spin{width:13px;height:13px;border:2px solid #223a52;border-top-color:var(--blue);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.empty{padding:48px 0;text-align:center;color:var(--muted)}
+
+/* footer */
+footer{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid var(--line);padding:12px 0 calc(12px + env(safe-area-inset-bottom));z-index:6}
+footer .wrap{display:flex;align-items:center;gap:14px}
+.sum{flex:1;min-width:0}
+.sum b{display:block;font-size:15px}
+.sum span{font-size:12px;color:var(--muted)}
+.go{background:var(--accent);color:var(--accent-ink);font-weight:700;border-radius:14px;padding:13px 20px;font-size:15px;white-space:nowrap}
+.go:active{filter:brightness(.9)}
+.go:disabled{background:#161616;color:#555}
+
+/* folder sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:20;opacity:0;pointer-events:none;transition:.18s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:#000;border:1px solid var(--line2);border-bottom:0;border-radius:22px 22px 0 0;
+  max-height:88vh;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .22s cubic-bezier(.2,.8,.2,1);max-width:720px;margin:0 auto}
+.sheet.on{transform:none}
+.grab{width:40px;height:4px;border-radius:2px;background:#2c2c2c;margin:10px auto 4px}
+.sh-head{padding:6px 18px 10px}
+.sh-head h2{margin:0;font-size:18px}
+.crumb{font:12.5px/1.4 var(--mono);color:var(--muted);word-break:break-all;margin-top:6px}
+.roots{display:flex;gap:8px;overflow-x:auto;padding:4px 18px 10px;scrollbar-width:none}
+.roots::-webkit-scrollbar{display:none}
+.dirs{overflow-y:auto;flex:1;min-height:120px;border-top:1px solid var(--line);padding:0 8px}
+.dir{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 10px;border-bottom:1px solid var(--line);border-radius:10px}
+.dir:active{background:#0d0d0d}
+.dir svg{flex:none;width:20px;height:20px;stroke:var(--muted);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dir span{overflow-wrap:anywhere}
+.dir.up{color:var(--muted)}
+.none{padding:22px 12px;color:var(--faint);font-size:13px}
+.sh-foot{border-top:1px solid var(--line);padding:12px 18px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.newrow{display:flex;gap:8px}
+.newrow input{flex:1;min-width:0;height:42px;border:1px solid var(--line2);border-radius:12px;background:#000;color:var(--text);font:inherit;padding:0 12px}
+.newrow input:focus{border-color:var(--accent);outline:none}
+.newrow button{border:1px solid var(--line2);border-radius:12px;padding:0 16px;color:var(--text)}
+.actions{display:flex;gap:10px}
+.actions .go{flex:1}
+.actions .ghost{border-radius:14px;padding:0 18px}
+.warn{font-size:12.5px;color:var(--red);min-height:0}
+.warn:empty{display:none}
+
+/* toast */
+.toast{position:fixed;left:16px;right:16px;bottom:calc(98px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;z-index:30;background:#0c0c0c;border:1px solid var(--line2);
+  border-radius:14px;padding:12px 16px;font-size:14px;transform:translateY(20px);opacity:0;pointer-events:none;transition:.2s}
+.toast.on{transform:none;opacity:1}
+.toast.good{border-color:#17402f}.toast.bad{border-color:#4a1d22}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top">
+      <div>
+        <h1>Module Backup</h1>
+        <div class="sub" id="sub">Loading…</div>
+      </div>
+      <button class="ghost" id="quit" type="button">Quit</button>
+    </div>
+  </header>
+
+  <button class="dest" id="dest" type="button" aria-label="Change save folder">
+    <svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    <span><span class="lbl">Save to</span><br><span class="path" id="destPath">…</span></span>
+    <span class="chg">Change</span>
+  </button>
+  <div id="banner"></div>
+
+  <div class="tools">
+    <label class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#777" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search modules" autocomplete="off" enterkeyhint="search">
+    </label>
+    <div class="chips" id="chips"></div>
+    <div class="bulk">
+      <button id="selAll" type="button">Select shown</button>
+      <button id="selNone" type="button">Clear</button>
+      <span class="count" id="shown"></span>
+    </div>
+  </div>
+
+  <ul id="list"></ul>
+  <div class="empty" id="empty" hidden>No modules match.</div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="sum"><b id="sumA">Nothing selected</b><span id="sumB">Tick modules to back up</span></div>
+    <button class="go" id="save" type="button" disabled>Save</button>
+  </div>
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Choose save folder">
+  <div class="grab"></div>
+  <div class="sh-head"><h2>Choose save folder</h2><div class="crumb" id="crumb"></div></div>
+  <div class="roots" id="roots"></div>
+  <div class="dirs" id="dirs"></div>
+  <div class="sh-foot">
+    <div class="newrow"><input id="newName" placeholder="New folder name" autocomplete="off"><button id="newBtn" type="button">Create</button></div>
+    <div class="warn" id="warn"></div>
+    <div class="actions"><button class="ghost" id="cancel" type="button">Cancel</button><button class="go" id="useBtn" type="button">Use this folder</button></div>
+  </div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(()=>{
+const KSU = !!(window.ksu && typeof window.ksu.exec === 'function');
+const MODDIR = '/data/adb/modules/magisk_module_backup_tool';
+const T = new URLSearchParams(location.search).get('t') || (KSU ? 'ksu-webui' : '');
+const $ = s => document.querySelector(s);
+const enc = encodeURIComponent;
+const apiUrl = (a, p = {}) => '/cgi-bin/api.sh?' + ['a=' + a, 't=' + enc(T), ...Object.entries(p).map(([k, v]) => k + '=' + enc(v))].join('&');
+const shellQuote = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
+const API = async (a, p = {}) => {
+  let r, txt = '', status = 200;
+  if (KSU) {
+    // KernelSU WebUI: run the backend directly as root, no web server needed.
+    const qs = ['a=' + a, 't=' + enc(T), ...Object.entries(p).map(([k, v]) => k + '=' + enc(v))].join('&');
+    const cmd = 'KSU_WEBUI=1 MODDIR=' + shellQuote(MODDIR) + ' QUERY_STRING=' + shellQuote(qs) + ' HTTP_HOST=127.0.0.1 sh ' + shellQuote(MODDIR + '/webroot/cgi-bin/api.sh');
+    try { txt = String(window.ksu.exec(cmd) || ''); }
+    catch (e) { throw new Error('KernelSU command failed: ' + (e && e.message || e)); }
+    txt = txt.replace(/^Status: [^\r\n]*\r?\n/gm, '').replace(/^Content-Type:[^\r\n]*\r?\n/gm, '').replace(/^Cache-Control:[^\r\n]*\r?\n/gm, '').replace(/^\r?\n/, '');
+  } else {
+    try { r = await fetch(apiUrl(a, p), {cache:'no-store'}); }
+    catch (e) { throw new Error('No connection to the server (' + (e && e.message || e) + '). The web server is probably not running any more - press Action again.'); }
+    status = r.status;
+    try { txt = await r.text(); } catch (e) { txt = ''; }
+  }
+  let j;
+  try { j = JSON.parse(txt); }
+  catch (e) { throw new Error('HTTP ' + status + ', reply is not JSON: ' + (txt.replace(/\s+/g, ' ').trim().slice(0, 300) || '(empty reply)')); }
+  return j;
+};
+const CHECK = '<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
+const FOLDER = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+const UP = '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>';
+
+let mods = [], sel = new Set(), filter = 'all', query = '', saving = false, backupDir = '', zipTool = true;
+const rows = new Map();
+const FILTERS = [['all','All'],['universal','Universal'],['caution','Caution'],['device_specific','Device-specific'],['todo','Not backed up'],['sel','Selected']];
+
+const fmtKB = kb => kb >= 1024 ? (kb / 1024).toFixed(kb >= 10240 ? 0 : 1) + ' MB' : kb + ' KB';
+const fmtB = b => fmtKB(Math.max(1, Math.round(b / 1024)));
+const ping = KSU ? 0 : setInterval(() => API('ping').catch(() => {}), 60000);
+
+let toastT;
+function toast(msg, kind) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast on ' + (kind || '');
+  clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', 5200);
+}
+
+function buildChips() {
+  const c = $('#chips'); c.textContent = '';
+  FILTERS.forEach(([k, l]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = l;
+    b.setAttribute('aria-pressed', k === filter); b.onclick = () => { filter = k; buildChips(); applyFilter(); };
+    c.appendChild(b);
+  });
+}
+
+function mkRow(m) {
+  const li = document.createElement('li');
+  const row = document.createElement('div'); row.className = 'row'; row.setAttribute('role', 'checkbox'); row.tabIndex = 0;
+  const cb = document.createElement('div'); cb.className = 'cb'; cb.innerHTML = CHECK;
+  const body = document.createElement('div'); body.className = 'body';
+  const name = document.createElement('div'); name.className = 'name'; name.textContent = m.name;
+  const v = m.version || m.versionCode;
+  if (v) { const s = document.createElement('span'); s.className = 'ver'; s.textContent = /^v/i.test(v) ? v : 'v' + v; name.appendChild(s); }
+  const meta = document.createElement('div'); meta.className = 'meta';
+  meta.append(m.author ? m.author + ' · ' : '');
+  const id = document.createElement('span'); id.className = 'id'; id.textContent = m.id; meta.appendChild(id);
+  const tags = document.createElement('div'); tags.className = 'tags';
+  const ct = document.createElement('span'); ct.className = 'tag ' + m.compat; ct.title = m.reason;
+  ct.innerHTML = '<i></i>'; ct.append({universal:'Universal',caution:'Caution',device_specific:'Device-specific'}[m.compat] || 'Unknown');
+  tags.appendChild(ct);
+  if (!m.enabled) { const t = document.createElement('span'); t.className = 'tag off'; t.textContent = 'Disabled'; tags.appendChild(t); }
+  if (m.remove) { const t = document.createElement('span'); t.className = 'tag off'; t.textContent = 'Pending removal'; tags.appendChild(t); }
+  const sz = document.createElement('span'); sz.className = 'size'; sz.textContent = fmtKB(m.size_kb); tags.appendChild(sz);
+  const pk = document.createElement('a'); pk.href = '#'; pk.textContent = m.pkg ? 'APK: ' + m.pkg : 'Add app APK';
+  pk.onclick = async e => {
+    e.preventDefault(); if (saving) return;
+    const v = prompt('App package to include (empty = detect automatically, none = skip)', m.pkg || '');
+    if (v === null) return;
+    try { const j = await API('setpkg', {dir: m.dir, pkg: v.trim()}); if (j.ok) load(); else toast(j.error, 'bad'); }
+    catch (err) { toast(err.message, 'bad'); }
+  };
+  tags.appendChild(pk);
+  const st = document.createElement('div'); st.className = 'state';
+  body.append(name, meta, tags, st); row.append(cb, body); li.appendChild(row);
+  const toggle = () => { if (saving) return; sel.has(m.dir) ? sel.delete(m.dir) : sel.add(m.dir); paint(m.dir); footer(); };
+  row.onclick = e => { if (e.target.closest('a')) return; toggle(); };
+  row.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } };
+  rows.set(m.dir, {li, row, st, m, hay: (m.name + ' ' + m.id + ' ' + m.author + ' ' + m.description).toLowerCase()});
+  paint(m.dir); showBackedUp(m.dir);
+  return li;
+}
+function paint(d) { const r = rows.get(d); const on = sel.has(d); r.row.classList.toggle('sel', on); r.row.setAttribute('aria-checked', on); }
+
+function showBackedUp(d) {
+  const r = rows.get(d); if (r.res) return;
+  r.st.textContent = '';
+  if (r.m.backed_up) {
+    r.st.className = 'state done';
+    r.st.append('Already saved here · ' + fmtB(r.m.backup_size) + ' ');
+    r.st.appendChild(dlLink(d));
+  } else r.st.className = 'state';
+}
+function dlLink(d) {
+  const a = document.createElement('a'); a.textContent = 'Download'; a.download = '';
+  a.href = '/cgi-bin/api.sh?a=dl&t=' + enc(T) + '&dir=' + enc(d); return a;
+}
+function setState(d, kind, text, link) {
+  const r = rows.get(d); r.res = kind; r.st.className = 'state ' + kind; r.st.textContent = '';
+  if (kind === 'busy') { const s = document.createElement('span'); s.className = 'spin'; r.st.appendChild(s); }
+  r.st.append((kind === 'ok' ? '✓ ' : kind === 'err' ? '✕ ' : '') + text + (link ? ' ' : ''));
+  if (link) r.st.appendChild(dlLink(d));
+}
+
+function applyFilter() {
+  let shown = 0; const q = query.trim().toLowerCase();
+  rows.forEach((r, d) => {
+    let ok = !q || r.hay.includes(q);
+    if (ok) ok = filter === 'all' || (filter === 'todo' ? !r.m.backed_up && r.res !== 'ok' : filter === 'sel' ? sel.has(d) : r.m.compat === filter);
+    r.li.hidden = !ok; if (ok) shown++;
+  });
+  $('#shown').textContent = shown + ' of ' + mods.length;
+  $('#empty').hidden = shown > 0;
+}
+
+function footer() {
+  const n = sel.size; let kb = 0; sel.forEach(d => kb += rows.get(d).m.size_kb);
+  $('#sumA').textContent = n ? n + ' selected' : 'Nothing selected';
+  $('#sumB').textContent = n ? '≈ ' + fmtKB(kb) + ' · saved as flashable ZIPs' : 'Tick modules to back up';
+  const b = $('#save'); b.disabled = saving || !n || !zipTool;
+  if (!saving) b.textContent = n ? 'Save ' + n : 'Save';
+  if (filter === 'sel') applyFilter();
+}
+
+async function load() {
+  try {
+    const j = await API('list'); if (!j.ok) throw new Error(j.error);
+    mods = j.modules.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+    backupDir = j.backup_dir; zipTool = j.zip_tool;
+    $('#sub').textContent = j.manager + ' · ' + mods.length + ' modules';
+    $('#destPath').textContent = backupDir;
+    $('#banner').innerHTML = zipTool ? '' : '<div class="banner">The bundled zip tool is missing, so saving is disabled. Reinstall the module.</div>';
+    const keep = new Set([...sel].filter(d => mods.some(m => m.dir === d))); sel = keep;
+    rows.clear(); const ul = $('#list'); ul.textContent = '';
+    mods.forEach(m => ul.appendChild(mkRow(m)));
+    applyFilter(); footer();
+  } catch (e) {
+    $('#sub').textContent = 'Could not load';
+    const box = $('#list'); box.textContent = '';
+    const d = document.createElement('div'); d.className = 'empty';
+    if (!T) d.textContent = 'Open this page with the Action button of the module (it adds a one-time token).';
+    else {
+      d.textContent = (e && e.message) || String(e);
+      const a = document.createElement('a'); a.href = KSU ? '#' : apiUrl('diag'); a.target = '_blank'; a.textContent = 'Open diagnostics';
+      if (KSU) a.onclick = async ev => { ev.preventDefault(); try { const j = await API('diag'); const pre = document.createElement('pre'); pre.style.cssText = 'text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin-top:12px'; pre.textContent = JSON.stringify(j, null, 1); d.appendChild(pre); } catch (e2) { d.appendChild(document.createTextNode(' ' + e2.message)); } };
+      a.style.cssText = 'display:block;margin-top:14px;color:inherit;text-decoration:underline';
+      d.appendChild(a);
+    }
+    box.appendChild(d);
+  }
+}
+
+async function save() {
+  const todo = mods.filter(m => sel.has(m.dir)); if (!todo.length || saving) return;
+  saving = true; let ok = 0, bad = 0; const b = $('#save'); b.disabled = true;
+  todo.forEach(m => { const r = rows.get(m.dir); r.res = null; r.st.textContent = ''; r.st.className = 'state'; });
+  for (let i = 0; i < todo.length; i++) {
+    const m = todo[i]; b.textContent = 'Saving ' + (i + 1) + '/' + todo.length;
+    setState(m.dir, 'busy', 'Zipping…');
+    try {
+      const j = await API('backup', {dir: m.dir});
+      if (j.ok) { ok++; m.backed_up = true; m.backup_size = j.size; setState(m.dir, 'ok', 'Saved · ' + fmtB(j.size), true); sel.delete(m.dir); paint(m.dir); }
+      else { bad++; setState(m.dir, 'err', j.error || 'Failed'); }
+    } catch (e) { bad++; setState(m.dir, 'err', (e && e.message) || 'Server not reachable'); }
+  }
+  saving = false; footer();
+  toast(bad ? ok + ' saved, ' + bad + ' failed' : ok + ' saved to ' + backupDir, bad ? 'bad' : 'good');
+  if (filter === 'todo') applyFilter();
+}
+
+/* ---- folder picker ---- */
+let cur = '';
+const sheet = $('#sheet'), scrim = $('#scrim');
+function openSheet() { clearTimeout(toastT); $('#toast').className = 'toast'; sheet.classList.add('on'); scrim.classList.add('on'); $('#warn').textContent = ''; browse(backupDir); }
+function closeSheet() { sheet.classList.remove('on'); scrim.classList.remove('on'); }
+async function browse(p) {
+  let j; try { j = await API('ls', {p}); } catch (e) { $('#warn').textContent = (e && e.message) || 'Server not reachable'; return; }
+  if (!j.ok) { $('#warn').textContent = j.error; return; }
+  cur = j.path; $('#crumb').textContent = cur; $('#warn').textContent = '';
+  const roots = $('#roots'); roots.textContent = '';
+  j.roots.forEach(r => { const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = r.label; c.onclick = () => browse(r.path); roots.appendChild(c); });
+  const box = $('#dirs'); box.textContent = '';
+  if (j.parent) { const u = document.createElement('button'); u.type = 'button'; u.className = 'dir up'; u.innerHTML = UP + '<span>Up one level</span>'; u.onclick = () => browse(j.parent); box.appendChild(u); }
+  j.dirs.forEach(n => { const d = document.createElement('button'); d.type = 'button'; d.className = 'dir'; d.innerHTML = FOLDER; const s = document.createElement('span'); s.textContent = n; d.appendChild(s); d.onclick = () => browse(cur + '/' + n); box.appendChild(d); });
+  if (!j.dirs.length) { const n = document.createElement('div'); n.className = 'none'; n.textContent = 'No subfolders here.'; box.appendChild(n); }
+  $('#useBtn').disabled = !j.writable; if (!j.writable) $('#warn').textContent = cur === '/storage' ? 'Pick a storage volume first.' : 'This folder is not writable.';
+  box.scrollTop = 0;
+}
+async function useFolder() {
+  let j; try { j = await API('setdir', {p: cur}); } catch (e) { $('#warn').textContent = e.message; return; }
+  if (!j.ok) { $('#warn').textContent = j.error; return; }
+  closeSheet(); toast('Backups will be saved to ' + j.path, 'good');
+  const keep = new Set(sel); await load(); keep.forEach(d => rows.has(d) && (sel.add(d), paint(d))); footer();
+}
+async function newFolder() {
+  const n = $('#newName').value.trim(); if (!n) return;
+  let j; try { j = await API('mkdir', {p: cur, n}); } catch (e) { $('#warn').textContent = e.message; return; }
+  if (!j.ok) { $('#warn').textContent = j.error; return; }
+  $('#newName').value = ''; browse(j.path);
+}
+
+$('#q').oninput = e => { query = e.target.value; applyFilter(); };
+$('#selAll').onclick = () => { if (saving) return; rows.forEach((r, d) => { if (!r.li.hidden) { sel.add(d); paint(d); } }); footer(); };
+$('#selNone').onclick = () => { if (saving) return; sel.clear(); rows.forEach((r, d) => paint(d)); footer(); };
+$('#save').onclick = save;
+$('#dest').onclick = openSheet;
+$('#cancel').onclick = closeSheet; scrim.onclick = closeSheet;
+$('#useBtn').onclick = useFolder; $('#newBtn').onclick = newFolder;
+$('#newName').onkeydown = e => { if (e.key === 'Enter') newFolder(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+$('#quit').onclick = async () => {
+  if (KSU) { if (window.ksu.toast) window.ksu.toast('Nothing to stop: close the KernelSU WebUI when finished.'); return; }
+  if (!confirm('Stop the backup server?')) return;
+  clearInterval(ping); try { await API('stop'); } catch (e) {}
+  document.body.innerHTML = '<div class="wrap"><div class="empty" style="padding-top:30vh">Server stopped.<br>You can close this tab.<br><small style="color:#555">Press Action again to reopen.</small></div></div>';
+};
+buildChips(); load();
+})();
+</script>
+</body>
+</html>
